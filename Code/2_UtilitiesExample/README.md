@@ -1,4 +1,4 @@
-﻿# Bayesian demand for electricity, water, and gas
+# Bayesian demand for electricity, water, and gas
 
 This teaching example uses the local workbook
 `DataFinalEstimationV4_Three_Utilities.xlsx`. The **Data** sheet contains 5,779
@@ -14,15 +14,32 @@ Install `readxl` and `MASS` if needed. Both models use
 directory, paste into the Console:
 
 ```r
-source("UtilitiesExample/utilities_easi.R")
+source("2_UtilitiesExample/utilities_easi.R")
 results <- run_utilities_example()
-results$electricity
-results$system
+```
+
+The runner fits the univariate electricity model and prints its table
+before fitting and printing the multivariate system. To pause between
+the models, source the script and run these blocks in order.
+
+```r
+data <- readxl::read_excel(
+  "2_UtilitiesExample/DataFinalEstimationV4_Three_Utilities.xlsx", sheet = "Data"
+)
+prepared <- prepare_utilities(data)
+set.seed(10101)
+electricity <- fit_electricity(prepared)
+print(electricity$elasticities, row.names = FALSE, digits = 4)
+```
+
+```r
+system <- fit_utility_system(prepared)
+print(system$elasticities, row.names = FALSE, digits = 4)
 ```
 
 The two tables report posterior means and equal-tailed 95% credible intervals
-from 10,000 draws. The individual elasticity draws are in
-`results$elasticity_draws`.
+from 10,000 draws. The combined run stores the tables in `results$electricity`
+and `results$system`, and the draws in `results$elasticity_draws`.
 
 ## Model
 

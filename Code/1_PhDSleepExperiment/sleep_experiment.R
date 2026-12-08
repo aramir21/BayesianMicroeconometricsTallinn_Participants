@@ -1,7 +1,7 @@
 # Ph.D. students' sleep: a hypothetical randomized experiment.
 # From the Code directory in RStudio:
-# source("PhDSleepExperiment/sleep_experiment.R")
-# results <- run_sleep_experiment("PhDSleepExperiment")
+# source("1_PhDSleepExperiment/sleep_experiment.R")
+# results <- run_sleep_experiment("1_PhDSleepExperiment")
 
 run_sleep_experiment <- function(output_dir = ".", draws = 200000L,
                                  seed = 1234L, thresholds = c(0, .10, .20)) {
@@ -17,8 +17,7 @@ run_sleep_experiment <- function(output_dir = ".", draws = 200000L,
     shapes <- exp(log_shapes)
     fitted <- pbeta(c(.40, .75), shapes[1], shapes[2])
     sum((fitted - c(.60, .95))^2)
-  }, method = "BFGS", control = list(ndeps = c(1e-6, 1e-6), maxit = 2000,
-                                    reltol = 1e-12))
+  }, method = "BFGS", control = list(maxit = 2000, reltol = 1e-12))
   prior_a <- setNames(exp(fit$par), c("alpha", "beta"))
   post_a <- prior_a + c(s0, f0)
 
@@ -32,7 +31,7 @@ run_sleep_experiment <- function(output_dir = ".", draws = 200000L,
   prior_t <- c(1, 1)
   post_t <- prior_t + c(s1, f1)
 
-  # 5. Draw independently from the arm posteriors and subtract pairwise.
+  # 5. Draw independently from the posteriors and subtract pairwise.
   set.seed(seed)
   theta0_a <- rbeta(draws, post_a[1], post_a[2])
   theta1_a <- rbeta(draws, post_t[1], post_t[2])
@@ -42,7 +41,7 @@ run_sleep_experiment <- function(output_dir = ".", draws = 200000L,
   theta1_b <- rbeta(draws, post_t[1], post_t[2])
   tau_b <- theta1_b - theta0_b
 
-  # Repeat with the arm priors to see what they imply for the effect.
+  # Repeat with the priors to see what they imply for the effect.
   prior_tau_a <- runif(draws) - rbeta(draws, prior_a[1], prior_a[2])
   prior_tau_b <- runif(draws) - sample(h, draws, replace = TRUE, prob = prior_b)
 
@@ -145,11 +144,4 @@ run_sleep_experiment <- function(output_dir = ".", draws = 200000L,
   invisible(list(prior_a = prior_a, group_summary = group_summary,
                  ate_summary = ate_summary, threshold_summary = threshold_summary,
                  ate_draws = list(A = tau_a, B = tau_b)))
-}
-
-# Running via Rscript saves the figures beside this script.
-if (sys.nframe() == 0L) {
-  script_arg <- grep("^--file=", commandArgs(), value = TRUE)
-  script_dir <- dirname(normalizePath(sub("^--file=", "", script_arg)))
-  run_sleep_experiment(script_dir)
 }

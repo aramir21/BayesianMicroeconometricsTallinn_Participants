@@ -9,7 +9,7 @@ coefficients as the original template.
 From the `Code` directory, install `bayesm`, `MASS`, and `truncnorm` if needed, then run:
 
 ```r
-source("UnivariateModels/hospitalization_probit.R")
+source("3_UnivariateModels/hospitalization_probit.R")
 results <- run_hospitalization_probit()
 results$comparison
 ```
@@ -46,7 +46,7 @@ sampler, MCMCpack, and Stan. Here 1000 is the prior **variance**.
 From the `Code` directory in RStudio:
 
 ```r
-source("UnivariateModels/logit_simulation.R")
+source("3_UnivariateModels/logit_simulation.R")
 results <- run_logit_simulation()
 results$comparison
 plot_logit_chain(results$draws$Metropolis, coefficient = "x2")
@@ -74,9 +74,8 @@ credible intervals. Stan's summary also reports R-hat and effective sample sizes
 From the `Code` directory in RStudio:
 
 ```r
-source("UnivariateModels/ordered_probit.R")
+source("3_UnivariateModels/ordered_probit.R")
 health <- run_ordered_probit_health()
-health$comparison
 plot_visit_cates(health$draws$scratch)
 ```
 
@@ -90,12 +89,9 @@ retains every fifth draw after discarding the first 10,000 iterations by
 default. The comparison reports coefficients and cutoffs side by side.
 The R sampler uses infinite outer bounds. The package uses -100 and 100.
 
-The application also predicts exactly three preventive visits (category 4)
-for a 29-year-old woman. For each draw, it calculates the probability at
-`SHI = 0` and at `SHI = 1`, then subtracts the former from the latter.
-`health$prediction$summary` shows posterior means and 95% credible
-intervals. `health$prediction$draws` holds the paired probabilities and
-differences from each sampler. With conditional exchangeability given
-age and gender, consistency, and overlap at this profile, the difference
-is a conditional average treatment effect on the indicator of exactly
-three visits.
+The plot uses draws from the R sampler. For each visit category, it shows
+the posterior mean and equal-tailed 95% credible interval for the change in
+predicted probability, in percentage points, when a 29-year-old woman's
+`SHI` changes from 0 to 1. With conditional exchangeability given age and
+gender, consistency, and overlap at this profile, these differences are
+conditional average treatment effects on the visit-category indicators.

@@ -1,5 +1,5 @@
 # From Code in RStudio:
-# source("6_InstrumentalVariable/vitamin_a.R")
+# source("4_InstrumentalVariable/vitamin_a.R")
 # results <- run_vitamin_a()
 # plot_vitamin_a(results)
 
@@ -103,26 +103,3 @@ plot_vitamin_a <- function(results) {
   }
 }
 
-if (sys.nframe() == 0L) run_vitamin_a()
-
-# # Partial identification bounds
-# unrestricted <- results$draws$unrestricted
-# 
-# wc   <- unrestricted[, "wc"]
-# eta1 <- unrestricted[, "nc1"]
-# m0   <- wc * unrestricted[, "nc0"] +
-#   (1 - wc) * unrestricted[, "nn0"]
-# 
-# eta0_lower <- pmax(0, (m0 - (1 - wc)) / wc)
-# eta0_upper <- pmin(1, m0 / wc)
-# 
-# bounds <- cbind(
-#   lower = eta1 - eta0_upper,
-#   upper = eta1 - eta0_lower
-# )
-# 
-# # Posterior summaries of the two endpoints, in percentage points
-# t(apply(100 * bounds, 2, quantile, c(.025, .5, .975)))
-# 
-# # Posterior probability that every effect in the identified set is positive
-# mean(bounds[, "lower"] > 0)

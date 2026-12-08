@@ -1,5 +1,5 @@
 # Fuzzy regression discontinuity with four linear outcome regressions.
-# Run from the Code folder: source("8_RDD/FRDDsimulation_simple.R")
+# Run from the Code folder: source("6_RDD/FRDDsimulation_simple.R")
 set.seed(10101)
 
 # 1. Simulate a running variable, eligibility, and treatment.
@@ -162,9 +162,7 @@ results <- t(apply(posterior, 2, function(draws) {
 results <- cbind(truth = c(LATE = true_LATE, eta_true), results)
 print(round(results, 3))
 
-if (interactive()) {
-  plot(density(posterior[, "LATE"]), main = "Complier effect at the cutoff",
-       xlab = "LATE at Z = 0", lwd = 2)
-  abline(v = true_LATE, col = "firebrick", lty = 2, lwd = 2)
-  legend("topright", "True LATE", col = "firebrick", lty = 2, lwd = 2, bty = "n")
-}
+plot(density(posterior[, "LATE"]), main = "Complier effect at the cutoff",
+     xlab = "LATE at Z = 0", lwd = 2)
+abline(v = true_LATE, col = "firebrick", lty = 2, lwd = 2)
+legend("topright", "True LATE", col = "firebrick", lty = 2, lwd = 2, bty = "n")

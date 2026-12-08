@@ -1,6 +1,6 @@
 # Bayesian probit for hospitalization: bayesm versus a Gibbs loop in R.
 # From Code in RStudio:
-# source("UnivariateModels/hospitalization_probit.R")
+# source("3_UnivariateModels/hospitalization_probit.R")
 # results <- run_hospitalization_probit()
 
 # 1. Package implementation ------------------------------------------------
@@ -41,7 +41,7 @@ fit_probit_gibbs <- function(y, X, b0, A, iterations) {
 }
 
 # 3. Compare both samplers on the same data and prior -----------------------
-run_hospitalization_probit <- function(folder = "UnivariateModels",
+run_hospitalization_probit <- function(folder = "3_UnivariateModels",
                                       iterations = 10000L, burnin = 2000L,
                                       seed = 10101L) {
   data <- read.csv(file.path(folder, "2HealthMed.csv"))
@@ -74,10 +74,4 @@ run_hospitalization_probit <- function(folder = "UnivariateModels",
   print(comparison, digits = 4)
   invisible(list(comparison = comparison,
                  draws = list(bayesm = bayesm_draws, gibbs = gibbs_draws)))
-}
-
-if (sys.nframe() == 0L) {
-  script_arg <- grep("^--file=", commandArgs(), value = TRUE)
-  folder <- dirname(normalizePath(sub("^--file=", "", script_arg)))
-  run_hospitalization_probit(folder)
 }

@@ -1,69 +1,15 @@
 # Ordered probit: compare bayesm and Metropolis-within-Gibbs on
 # preventive visits in 2HealthMed.
-# In RStudio, source this file from Code and run either function below.
+# Run from the RStudio Console with Code as the working directory.
 
-# source("UnivariateModels/ordered_probit.R")
+# source("3_UnivariateModels/ordered_probit.R")
 # health <- run_ordered_probit_health()
-# health$comparison
+# plot_visit_cates(health$draws$scratch)
 
 
 summarize_ordered_probit <- function(draws) {
   bounds <- apply(draws, 2, quantile, c(.025, .975), names = FALSE)
   cbind(mean = colMeans(draws), lower = bounds[1, ], upper = bounds[2, ])
-}
-
-# Predict exactly three visits (category 4) for a 29-year-old woman.
-predict_three_visits <- function(draws) {
-  eta_without <- draws[, "Female"] + 29 * draws[, "Age"] + 29^2 * draws[, "Age2"]
-  eta_with <- eta_without + draws[, "SHI"]
-  lower <- draws[, "cutoff_3"]
-  upper <- draws[, "cutoff_4"]
-
-  without_shi <- pnorm(upper - eta_without) - pnorm(lower - eta_without)
-  with_shi <- pnorm(upper - eta_with) - pnorm(lower - eta_with)
-  cbind(without_shi, with_shi, difference = with_shi - without_shi)
-}
-
-# Plot existing CATE draws in percentage points.
-plot_three_visits_cate <- function(prediction_draws) {
-  bayesm <- density(100 * prediction_draws$bayesm[, "difference"])
-  scratch <- density(100 * prediction_draws$scratch[, "difference"])
-  colors <- c("#0072B2", "#D55E00")
-
-  plot(bayesm, col = colors[1], lwd = 2,
-       xlim = range(bayesm$x, scratch$x),
-       ylim = c(0, max(bayesm$y, scratch$y)),
-       main = "CATE for a 29-year-old woman",
-       xlab = "Change in probability of exactly three visits (percentage points)")
-  lines(scratch, col = colors[2], lwd = 2, lty = 2)
-  abline(v = 0, col = "grey60", lty = 3)
-  legend("topright", c("bayesm", "Scratch Gibbs"), col = colors,
-         lty = c(1, 2), lwd = 2, bty = "n")
-}
-
-# Plot the posterior from the scratch Gibbs sampler alone.
-plot_scratch_cate <- function(scratch_draws) {
-  effect <- 100 * predict_three_visits(scratch_draws)[, "difference"]
-  posterior <- density(effect)
-  interval <- quantile(effect, c(.025, .975), names = FALSE)
-  posterior_mean <- mean(effect)
-  shaded_x <- c(interval[1], posterior$x[posterior$x > interval[1] &
-                                          posterior$x < interval[2]], interval[2])
-  shaded_y <- approx(posterior$x, posterior$y, xout = shaded_x)$y
-
-  old_par <- par(mar = c(4.2, 4.3, 3.8, 1), las = 1, bty = "l")
-  on.exit(par(old_par))
-  plot(posterior, type = "n", ylim = c(0, max(posterior$y) * 1.08),
-       main = "Effect of subsidised insurance on exactly three visits",
-       xlab = "Change in probability (percentage points)", ylab = "Posterior density")
-  polygon(c(shaded_x[1], shaded_x, tail(shaded_x, 1)), c(0, shaded_y, 0),
-          col = "#CFE8F3", border = NA)
-  lines(posterior, col = "#176589", lwd = 2.5)
-  abline(v = posterior_mean, col = "#176589", lty = 2)
-  axis(1, at = interval, labels = FALSE, tcl = -.3, col.ticks = "#176589")
-  mtext(sprintf("29-year-old woman  |  Mean %.2f pp  |  95%% CrI [%.2f, %.2f] pp",
-                posterior_mean, interval[1], interval[2]),
-        side = 3, line = .3, cex = .8)
 }
 
 # Each row is a posterior draw; columns are visit categories in order.
@@ -102,8 +48,8 @@ plot_visit_cates <- function(scratch_draws) {
 }
 
 # 1. Preventive visits in 2HealthMed ---------------------------------------
-run_ordered_probit_health <- function(folder = "UnivariateModels",
-                                     burnin = 10000L, iterations = 50000L,
+run_ordered_probit_health <- function(folder = "3_UnivariateModels",
+                                     burnin = 500L, iterations = 1500L,
                                      thin = 5L, seed = 10101L, tune = 1) {
   set.seed(seed)
   data <- read.csv(file.path(folder, "2HealthMed.csv"))
@@ -116,12 +62,12 @@ run_ordered_probit_health <- function(folder = "UnivariateModels",
   prior <- list(betabar = rep(0, k), A = diag(k) / beta_var,
                 dstarbar = rep(0, L - 2L), Ad = diag(L - 2L) / gamma_var)
 
-  fit <- bayesm::rordprobitGibbs(
+  invisible(capture.output(fit <- bayesm::rordprobitGibbs(
     Data = list(y = y, X = X, k = L),
     Prior = prior,
     Mcmc = list(R = burnin + iterations, keep = thin,
                 s = 1 / sqrt(L - 2L), nprint = 0)
-  )
+  )))
 
   # bayesm stores iterations thin, 2 * thin, and so on.
   keep <- seq_len(nrow(fit$betadraw)) * thin > burnin
@@ -129,30 +75,18 @@ run_ordered_probit_health <- function(folder = "UnivariateModels",
                         fit$cutdraw[keep, , drop = FALSE])
   colnames(bayesm_draws) <- c(colnames(X), paste0("cutoff_", seq_len(L - 1L)))
 
-  scratch <- fit_ordered_probit_gibbs(
+  scratch_draws <- fit_ordered_probit_gibbs(
     y, X, iterations, burnin, tune, seed = seed + 1L,
     beta_var = beta_var, gamma_var = gamma_var, thin = thin
   )
   comparison <- cbind(summarize_ordered_probit(bayesm_draws),
-                      summarize_ordered_probit(scratch$draws))
+                      summarize_ordered_probit(scratch_draws))
   colnames(comparison) <- c("bayesm_mean", "bayesm_lower", "bayesm_upper",
                             "scratch_mean", "scratch_lower", "scratch_upper")
-  prediction_draws <- list(bayesm = predict_three_visits(bayesm_draws),
-                           scratch = predict_three_visits(scratch$draws))
-  prediction_summary <- cbind(summarize_ordered_probit(prediction_draws$bayesm),
-                              summarize_ordered_probit(prediction_draws$scratch))
-  colnames(prediction_summary) <- colnames(comparison)
-  print(table(y))
   print(comparison, digits = 4)
-  cat("Cutoff acceptance rate reported by bayesm:", round(fit$accept, 3), "\n",
-      "Scratch cutoff acceptance after burn-in:", round(scratch$acceptance_rate, 3), "\n")
-  cat("\nProbability of exactly three visits for a 29-year-old woman\n")
-  print(prediction_summary, digits = 4)
 
-  invisible(list(summary = comparison, comparison = comparison,
-                 draws = list(bayesm = bayesm_draws, scratch = scratch$draws),
-                 acceptance_rate = c(bayesm = fit$accept, scratch = scratch$acceptance_rate),
-                 prediction = list(summary = prediction_summary, draws = prediction_draws)))
+  invisible(list(comparison = comparison,
+                 draws = list(bayesm = bayesm_draws, scratch = scratch_draws)))
 }
 
 # Fix the first cutoff at zero. Positive gaps keep the rest ordered.
@@ -208,7 +142,6 @@ fit_ordered_probit_gibbs <- function(y, X, iterations, burnin, tune, seed,
   total <- burnin + iterations
   terms <- c(colnames(X), paste0("cutoff_", seq_len(max(y) - 1L)))
   draws <- matrix(NA_real_, total, length(terms), dimnames = list(NULL, terms))
-  accepted <- logical(total)
 
   for (s in seq_len(total)) {
     eta <- drop(X %*% beta)
@@ -219,7 +152,6 @@ fit_ordered_probit_gibbs <- function(y, X, iterations, burnin, tune, seed,
       log_gamma_posterior(gamma, eta)
     if (log(runif(1)) < log_ratio) {
       gamma <- gamma_candidate
-      accepted[s] <- TRUE
     }
 
     # Step 2. Draw fresh latent outcomes using the updated cutoffs.
@@ -236,6 +168,5 @@ fit_ordered_probit_gibbs <- function(y, X, iterations, burnin, tune, seed,
 
   post_burnin <- burnin + seq_len(iterations)
   keep <- post_burnin[post_burnin %% thin == 0L]
-  list(draws = draws[keep, , drop = FALSE],
-       acceptance_rate = mean(accepted[post_burnin]))
+  draws[keep, , drop = FALSE]
 }

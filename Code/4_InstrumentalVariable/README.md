@@ -3,7 +3,7 @@
 From the `Code` directory in RStudio:
 
 ```r
-source("6_InstrumentalVariable/vitamin_a.R")
+source("4_InstrumentalVariable/vitamin_a.R")
 results <- run_vitamin_a()
 plot_vitamin_a(results)
 ```
@@ -32,15 +32,14 @@ the coding of `Y`. The histogram axes use percentage points.
 From the `Code` directory in RStudio:
 
 ```r
-source("6_InstrumentalVariable/401k_iv.R")
+source("4_InstrumentalVariable/401k_iv.R")
 results <- run_401k_iv()
 results$summary
-results$diagnostics
 results$iv_comparison
 plot_401k_iv(results)
 ```
 
-The script uses the local `401k.csv` and needs MCMCpack, MASS, and bayesm. Net financial assets
+The script uses the local `401k.csv` and needs MCMCpack and bayesm. Net financial assets
 (`net_tfa`) are measured in thousands of dollars. Both equations use the
 same controls from the template. Eligibility (`e401`) is the excluded
 instrument for participation (`p401`).
@@ -48,14 +47,9 @@ instrument for participation (`p401`).
 1. **Reduced form.** Use `MCMCpack::MCMCregress()` to regress assets on
    eligibility and the controls. The coefficient on eligibility gives the
    direct ITT. The model uses the priors from the template.
-2. **IV Gibbs sampler.** Draw the structural coefficients, draw the first-stage
-   coefficients, then draw the error precision from its Wishart conditional.
-   The two coefficient updates account for the correlation between the errors.
-   The script also fits the same Gaussian IV model with `bayesm::rivGibbs()`.
-   Its `z` argument contains eligibility and the controls. The `w` argument
-   contains the outcome controls. Both fits use the same priors, expressed
-   with a Wishart on precision in the scratch code and an inverse-Wishart
-   on covariance in bayesm.
+2. **Gaussian IV.** `bayesm::rivGibbs()` fits the two equations with jointly
+   normal errors. Its `z` argument contains eligibility and the controls,
+   and its `w` argument contains the outcome controls.
 3. **IV with mixture errors.** `bayesm::rivDP()` uses a Dirichlet-process
    mixture for the joint errors and the package defaults for its priors.
    It uses the same nonconstant controls and excludes explicit intercepts
@@ -70,56 +64,14 @@ is a constant participation effect under the structural model and requires
 instrument relevance, conditional exogeneity, and exclusion. The Gaussian
 first stage is a working approximation for binary participation. The
 coefficient has a model-based interpretation distinct from the nonparametric
-complier LATE. The plots show posterior densities with dashed means.
-
-## 401(k) with plausibly exogenous eligibility
-
-```r
-source("6_InstrumentalVariable/401k_iv.R")
-sensitivity <- run_401k_plausible()
-sensitivity$summary
-```
-
-This exercise adds a direct eligibility effect to the outcome equation
-and retains the original Gaussian first stage. Following Conley, Hansen,
-and Rossi (2012, Section III.D), it puts an independent normal prior on
-the direct effect. The Gibbs sampler draws that coefficient jointly
-with the other outcome coefficients. The sensitivity run uses only MASS.
-
-The defaults compare exact exclusion, a zero-centred prior with a
-standard deviation of 2, and a positive-centred prior with mean 2 and
-standard deviation (4/\sqrt{12}). All prior values are in thousands of
-dollars. Pass paired `prior_mean` and `prior_sd` vectors to try other
-assumptions. Each element of `sensitivity$draws` contains the corresponding
-participation and direct-effect draws. The accompanying Beamer frames are
-in `401k_plausibly_exogenous_frames.tex`.
-
-## 401(k) with a binary first stage
-
-```r
-source("6_InstrumentalVariable/401k_iv_binary.R")
-results <- run_401k_iv_binary()
-results$summary
-```
-
-This model uses the same data and controls as the Gaussian IV example and
-requires MASS and truncnorm. The eligibility gate sets participation
-to zero when `e401 = 0`. The latent participation index uses the controls
-only. Eligible households receive truncated normal latent draws. Ineligible
-households receive untruncated normal draws conditional on the outcome.
-
-The code follows the five Gibbs steps from the slides. It reports the
-constant structural participation coefficient in thousands of dollars
-and the average change in probit participation probability when eligibility
-changes. A causal interpretation relies on conditional
-instrument exogeneity, relevance, and exclusion.
+complier LATE. The plots show posterior densities for the reduced-form ITT and Gaussian IV effect, with dashed means.
 
 ## 401(k) instrumental-variable quantile regression
 
 From `Code` in RStudio:
 
 ```r
-source("6_InstrumentalVariable/401k_ivqr.R")
+source("4_InstrumentalVariable/401k_ivqr.R")
 results <- run_401k_ivqr()
 results$comparison
 plot_401k_ivqr(results)
@@ -147,33 +99,25 @@ instrument and rank similarity.
 From `Code` in RStudio:
 
 ```r
-source("6_InstrumentalVariable/401k_ivbetel.R")
+source("4_InstrumentalVariable/401k_ivbetel.R")
 results <- run_401k_ivbetel()
-results$comparison
+plot_401k_ivbetel(results)
 ```
 
-The example uses the local `401k.csv`. Both implementations use all
-observations, the same IV moments, and independent Student-t priors with
+The example uses all observations in the local `401k.csv` and independent Student-t priors with
 five degrees of freedom, mean zero, and standard deviation sqrt(1000) for
 each coefficient. Assets are in thousands of dollars, age is in decades
 relative to age 40, and income is in units of 10,000 dollars.
 
-For the package fit, install betel2 from its
+Install betel2 from its
 [developer page](https://siddharthachib.org/rpackages/betel2/) and make sure
 an R C++ toolchain is available. The package uses the controls as moment
 instruments and eligibility as the excluded instrument. Its optimizer
 works on a smaller internal outcome scale, with the prior transformed
-accordingly and draws converted back to thousands of dollars. The scratch fit
-uses `mvtnorm` for its Student-t proposal and can run on its own with
-`run_401k_ivbetel(run_package = FALSE)`.
+accordingly and draws converted back to thousands of dollars.
 
-Both fits use a Student-t independence proposal with 15 degrees of
-freedom, centred at 2SLS with the robust 2SLS covariance as its scale
-matrix. The package fit calls `betelsingleblockr()`.
-
-The scratch sampler starts at 2SLS, finds the tilted weights for each
-candidate by Newton's method, and makes a Metropolis decision using
-the difference in log target values plus the log proposal-density ratio
-of the current draw to the candidate. The comparison reports the posterior mean and
-equal-tailed 95% credible interval for the participation coefficient.
-Use `plot_401k_ivbetel(results)` to compare the retained traces.
+The sampler calls `betel2::betelsingleblockr()` with a Student-t independence
+proposal with 15 degrees of freedom, centred at 2SLS with the robust 2SLS
+covariance as its scale matrix. `results$summary` gives the posterior mean
+and equal-tailed 95% credible interval for the participation coefficient.
+`results$draws` holds the retained coefficient draws.

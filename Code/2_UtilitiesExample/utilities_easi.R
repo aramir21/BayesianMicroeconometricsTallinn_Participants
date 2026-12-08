@@ -1,6 +1,6 @@
 # Bayesian linear approximate EASI for electricity, water, and gas.
 # In the RStudio Console, from Code:
-# source("UtilitiesExample/utilities_easi.R")
+# source("2_UtilitiesExample/utilities_easi.R")
 # results <- run_utilities_example()
 
 # Shared data setup and elasticity formulas --------------------------------
@@ -86,6 +86,16 @@ fit_electricity <- function(prepared, S = 10000) {
        draws = draws, beta = beta, sigma2 = sigma2)
 }
 
+utilities_data <- readxl::read_excel(
+  "2_UtilitiesExample/DataFinalEstimationV4_Three_Utilities.xlsx",
+  sheet = "Data"
+)
+prepared <- prepare_utilities(utilities_data)
+
+set.seed(10101)
+electricity <- fit_electricity(prepared)
+print(electricity$elasticities, row.names = FALSE, digits = 4)
+
 # 2. Multivariate model: three utility shares -----------------------------
 
 fit_utility_system <- function(prepared, S = 10000) {
@@ -137,19 +147,23 @@ fit_utility_system <- function(prepared, S = 10000) {
   list(elasticities = elasticities, draws = draws, B = B, Sigma = Sigma)
 }
 
+utility_system <- fit_utility_system(prepared)
+print(utility_system$elasticities, row.names = FALSE, digits = 4)
+
 # Run both models ---------------------------------------------------------
 
 fit_utilities_easi <- function(data, S = 10000, seed = 10101) {
   set.seed(seed)
   prepared <- prepare_utilities(data)
-  electricity <- fit_electricity(prepared, S)
-  system <- fit_utility_system(prepared, S)
-
   cat("Households:", nrow(prepared$X), "\nMean budget shares\n")
   print(prepared$mean_shares, digits = 4)
-  cat("\nElectricity equation: elasticities\n")
+
+  electricity <- fit_electricity(prepared, S)
+  cat("\nUnivariate model: electricity elasticities\n")
   print(electricity$elasticities, row.names = FALSE, digits = 4)
-  cat("\nJoint system: elasticities\n")
+
+  system <- fit_utility_system(prepared, S)
+  cat("\nMultivariate model: electricity, water, and gas elasticities\n")
   print(system$elasticities, row.names = FALSE, digits = 4)
 
   invisible(list(electricity = electricity$elasticities, system = system$elasticities,
@@ -159,13 +173,8 @@ fit_utilities_easi <- function(data, S = 10000, seed = 10101) {
                  B = system$B, Sigma = system$Sigma))
 }
 
-run_utilities_example <- function(folder = "UtilitiesExample", S = 10000, seed = 10101) {
+run_utilities_example <- function(folder = "2_UtilitiesExample", S = 10000, seed = 10101) {
   data <- readxl::read_excel(file.path(folder, "DataFinalEstimationV4_Three_Utilities.xlsx"),
                              sheet = "Data")
   fit_utilities_easi(data, S = S, seed = seed)
-}
-
-if (sys.nframe() == 0L) {
-  script_arg <- grep("^--file=", commandArgs(), value = TRUE)
-  run_utilities_example(dirname(normalizePath(sub("^--file=", "", script_arg))))
 }

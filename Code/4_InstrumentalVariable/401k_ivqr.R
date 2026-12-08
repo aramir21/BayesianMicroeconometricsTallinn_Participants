@@ -1,8 +1,7 @@
 # 401(k): instrumental-variable quantile regression at tau = 0.90.
 # From Code in RStudio:
-# source("6_InstrumentalVariable/401k_ivqr.R")
-# results <- run_401k_ivqr(tau=0.5)
-# plot_401k_ivqr(results)
+# source("4_InstrumentalVariable/401k_ivqr.R")
+# results <- run_401k_ivqr(tau=0.9, step_size = 0.2)
 
 ivqr_log_kernel <- function(y, X, Z, tau, prior_sd = sqrt(1000)) {
   n <- length(y)
@@ -21,7 +20,10 @@ ivqr_log_kernel <- function(y, X, Z, tau, prior_sd = sqrt(1000)) {
 }
 
 sample_ivqr <- function(log_kernel, start, proposal_cov,
-                        draws = 10000L, burnin = 10000L) {
+                        draws = 10000L, burnin = 10000L,
+                        step_size = 2.4 / sqrt(length(start))) {
+  stopifnot(is.numeric(step_size), length(step_size) == 1L,
+            is.finite(step_size), step_size > 0)
   k <- length(start)
   total <- burnin + draws
   beta <- start
@@ -31,7 +33,6 @@ sample_ivqr <- function(log_kernel, start, proposal_cov,
 
   # A Gaussian proposal increment has covariance step_size^2 * proposal_cov.
   proposal_root <- chol(proposal_cov)
-  step_size <- 2.4 / sqrt(k)
   for (s in seq_len(total)) {
     increment <- drop(rnorm(k) %*% proposal_root)
     candidate <- beta + step_size * increment
@@ -56,8 +57,9 @@ sample_ivqr <- function(log_kernel, start, proposal_cov,
        acceptance_rate = mean(accepted[keep]))
 }
 
-run_401k_ivqr <- function(folder = "6_InstrumentalVariable", tau = .90,
-                           draws = 10000L, burnin = 10000L, seed = 10101L) {
+run_401k_ivqr <- function(folder = "4_InstrumentalVariable", tau = .90,
+                           draws = 10000L, burnin = 10000L, seed = 10101L,
+                           step_size = 2.4 / sqrt(ncol(X))) {
   data <- read.csv(file.path(folder, "401k.csv"))
   data$assets <- data$net_tfa / 1000
   data$inc_10k <- data$inc / 10000
@@ -80,7 +82,7 @@ run_401k_ivqr <- function(folder = "6_InstrumentalVariable", tau = .90,
   iv <- sample_ivqr(
     ivqr_log_kernel(data$assets, X, Z, tau, prior_sd),
     start = coef(qr)[colnames(X)], proposal_cov = proposal_cov,
-    draws = draws, burnin = burnin
+    draws = draws, burnin = burnin, step_size = step_size
   )
 
   limits <- apply(iv$draws, 2, quantile, c(.025, .975), names = FALSE)
@@ -95,18 +97,16 @@ run_401k_ivqr <- function(folder = "6_InstrumentalVariable", tau = .90,
                  acceptance_rate = iv$acceptance_rate))
 }
 
-# plot_401k_ivqr <- function(results) {
-#   effect <- results$iv_draws[, "p401"]
-#   old_par <- par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2.7, 1))
-#   on.exit(par(old_par))
-#   plot(effect, type = "l", col = "#0072B2", main = "IV quantile trace",
-#        xlab = "Retained iteration", ylab = "Participation coefficient ($1,000)")
-#   plot(density(effect), col = "#0072B2", lwd = 2, main = "IV quantile quasi-posterior",
-#        xlab = "Participation coefficient ($1,000)", ylab = "Density")
-#   abline(v = mean(effect), col = "#B84B00", lty = 2)
-# }
-# 
-# if (sys.nframe() == 0L) {
-#   script <- sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE))
-#   run_401k_ivqr(dirname(normalizePath(script)))
-# }
+plot_401k_ivqr <- function(results) {
+  effect <- results$iv_draws[, "p401"]
+  old_par <- par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2.7, 1))
+  on.exit(par(old_par))
+  plot(effect, type = "l", col = "#0072B2", main = "IV quantile trace",
+       xlab = "Retained iteration", ylab = "Participation coefficient ($1,000)")
+  plot(density(effect), col = "#0072B2", lwd = 2, main = "IV quantile quasi-posterior",
+       xlab = "Participation coefficient ($1,000)", ylab = "Density")
+  abline(v = mean(effect), col = "#B84B00", lty = 2)
+}
+
+# plot_401k_ivqr(results)
+

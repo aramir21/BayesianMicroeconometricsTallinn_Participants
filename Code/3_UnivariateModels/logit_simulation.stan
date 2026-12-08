@@ -10,5 +10,8 @@ parameters {
 }
 model {
   beta ~ normal(0, prior_sd);
+  // Equivalent to y ~ bernoulli_logit(X * beta).
+  // With the first column of X set to ones, beta[1] is the estimated
+  // intercept and the separate intercept is set to 0.
   y ~ bernoulli_logit_glm(X, 0, beta);
 }

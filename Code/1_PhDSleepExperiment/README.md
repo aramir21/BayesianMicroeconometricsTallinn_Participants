@@ -9,15 +9,14 @@ and 26 among 52 treated students.
 With `Code` as your working directory, paste these lines into the **Console**.
 
 ```r
-source("PhDSleepExperiment/sleep_experiment.R")
-results <- run_sleep_experiment("PhDSleepExperiment")
+source("1_PhDSleepExperiment/sleep_experiment.R")
+results <- run_sleep_experiment("1_PhDSleepExperiment")
 results$prior_a
 results$threshold_summary
 ```
 
 The script prints the results and saves five slide PDFs in
-`PhDSleepExperiment/figures/`. From a terminal, you can also run
-`Rscript PhDSleepExperiment/sleep_experiment.R`.
+`1_PhDSleepExperiment/figures/`.
 
 ## Read the example in order
 
@@ -36,7 +35,7 @@ The script prints the results and saves five slide PDFs in
    with draws from the arm priors to see how the data change this probability.
 
 The default cutoffs are 0, 10, and 20 percentage points. To see just 10 pp, run
-`run_sleep_experiment("PhDSleepExperiment", thresholds = 0.10)`. With the default
+`run_sleep_experiment("1_PhDSleepExperiment", thresholds = 0.10)`. With the default
 seed and 200,000 draws per scenario, the posterior estimates for that cutoff
 are about 87.75% for Expert A and 88.79% for Expert B.
 

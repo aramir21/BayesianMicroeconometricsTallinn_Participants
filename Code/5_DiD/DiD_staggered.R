@@ -2,7 +2,7 @@
 # Chib and Shimizu (2026), Section 4.2: https://arxiv.org/abs/2505.18391
 # Install did from CRAN for the data and bdid from the authors' website:
 # https://siddharthachib.org/rpackages/bdid/
-# From the Code folder: source("7_DiD/DiD_staggered.R")
+# From the Code folder: source("5_DiD/DiD_staggered.R")
 
 ################## Running using the package help #############################
 # Setting prePT = FALSE works well, but prePT = TRUE has issues.

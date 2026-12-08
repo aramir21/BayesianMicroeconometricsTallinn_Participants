@@ -11,7 +11,7 @@ This folder contains the lecture slides and companion R and Stan examples for th
    source("install_course_packages.R")
    ```
 
-   The script installs the course packages into a project-specific `renv` library and records their versions in `renv.lock`. The folder includes Windows ZIP archives for `bayesrdd`, `bdid`, and `betel2`. On macOS or Linux, obtain the corresponding source archives. On Windows, install the version of Rtools that matches your R version for the Stan and BETEL examples. See the [R environment guide](Code/README.md) for archive links and instructions for restoring the environment.
+   The script installs the course packages into a project-specific `renv` library and records their versions in `renv.lock`. See the [R environment guide](Code/README.md) for the `bayesrdd`, `bdid`, and `betel2` archives and restore instructions. On Windows, install the version of Rtools that matches your R version for the Stan and BETEL examples.
 3. Run the examples from `Code/` so their relative paths resolve. For example, run the sleep experiment with the following commands.
 
    ```r

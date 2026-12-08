@@ -1,6 +1,6 @@
 # Simulated logit: compare MCMCpack, a Metropolis loop, and Stan.
-# From Code in RStudio:
-# source("UnivariateModels/logit_simulation.R")
+# In the RStudio Console, with Code as the working directory:
+# source("3_UnivariateModels/logit_simulation.R")
 # results <- run_logit_simulation()
 
 simulate_logit <- function(N = 10000L, seed = 10101L) {
@@ -37,7 +37,7 @@ fit_logit_metropolis <- function(y, X, prior_sd = sqrt(1000), tune = 1,
   log_current <- log_posterior(beta)
   total <- burnin + iterations
   draws <- matrix(NA_real_, total, k, dimnames = list(NULL, colnames(X)))
-  accepted <- logical(total)
+  accepted <- logical(total) # Vector full of FALSE
 
   for (s in seq_len(total)) {
     candidate <- MASS::mvrnorm(n = 1, mu = beta, Sigma = proposal_cov)
@@ -78,13 +78,15 @@ parameters {
 }
 model {
   beta ~ normal(0, prior_sd);
+  // Equivalent to y ~ bernoulli_logit(X * beta).
+  // The separate intercept is 0 because the first column of X is ones,
+  // so beta[1] is the estimated intercept.
   y ~ bernoulli_logit_glm(X, 0, beta);
 }
 "
 
 fit_logit_stan <- function(y, X, prior_sd, seed,
-                          chains = 4L, iter = 2250L, warmup = 1000L,
-                          adapt_delta = 0.8) {
+                          chains = 4L, iter = 2250L, warmup = 1000L) {
   stan_data <- list(N = nrow(X), K = ncol(X), X = X, y = y, prior_sd = prior_sd)
   fit <- rstan::stan(
     model_code = stan_code,
@@ -93,7 +95,6 @@ fit_logit_stan <- function(y, X, prior_sd, seed,
     iter = iter,
     warmup = warmup,
     seed = seed,
-    control = list(adapt_delta = adapt_delta),
     refresh = 0
   )
   print(fit, pars = "beta", probs = c(.025, .5, .975))
@@ -157,7 +158,4 @@ plot_logit_chain <- function(draws, coefficient = "x2") {
   acf(values, main = "Autocorrelation")
 }
 
-if (sys.nframe() == 0L) {
-  run_logit_simulation()
-}
-
+plot_logit_chain(results$draws$Metropolis, coefficient = "x2")
