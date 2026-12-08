@@ -14,7 +14,7 @@ simulate_logit <- function(N = 10000L, seed = 10101L) {
 
 # 1. Random-walk Metropolis in R -------------------------------------------
 fit_logit_metropolis <- function(y, X, prior_sd = sqrt(1000), tune = 1,
-                                 iterations = 5000L, burnin = 1000L,
+                                 iterations = 500L, burnin = 1000L,
                                  seed = 10102L) {
   set.seed(seed)
   k <- ncol(X)
@@ -86,7 +86,7 @@ model {
 "
 
 fit_logit_stan <- function(y, X, prior_sd, seed,
-                          chains = 4L, iter = 2250L, warmup = 1000L) {
+                          chains = 4L, iter = 2000L, warmup = 500L) {
   stan_data <- list(N = nrow(X), K = ncol(X), X = X, y = y, prior_sd = prior_sd)
   fit <- rstan::stan(
     model_code = stan_code,
@@ -148,14 +148,14 @@ run_logit_simulation <- function(methods = c("Metropolis", "MCMCpack", "Stan"),
                  stan_fit = stan_fit, data = example$data))
 }
 
-# Trace, density, and autocorrelation for one coefficient of a single chain.
-plot_logit_chain <- function(draws, coefficient = "x2") {
-  values <- draws[, coefficient]
-  old_par <- par(mfrow = c(1, 3))
-  on.exit(par(old_par))
-  plot(values, type = "l", xlab = "Iteration", ylab = coefficient, main = "Trace")
-  plot(density(values), xlab = coefficient, main = "Posterior density")
-  acf(values, main = "Autocorrelation")
-}
-
-plot_logit_chain(results$draws$Metropolis, coefficient = "x2")
+# # Trace, density, and autocorrelation for one coefficient of a single chain.
+# plot_logit_chain <- function(draws, coefficient = "x2") {
+#   values <- draws[, coefficient]
+#   old_par <- par(mfrow = c(1, 3))
+#   on.exit(par(old_par))
+#   plot(values, type = "l", xlab = "Iteration", ylab = coefficient, main = "Trace")
+#   plot(density(values), xlab = coefficient, main = "Posterior density")
+#   acf(values, main = "Autocorrelation")
+# }
+# 
+# plot_logit_chain(results$draws$Metropolis, coefficient = "x2")
