@@ -5,7 +5,7 @@ This folder contains the lecture slides and companion R and Stan examples for th
 ## Getting started
 
 1. Download or clone this repository before the course. If you download a ZIP, extract it first. On Windows, use a short local path outside OneDrive, such as `C:\course`.
-2. Open [BayesianMicroeconometricsTallinn.Rproj](Code/BayesianMicroeconometricsTallinn.Rproj) in RStudio. With internet access, run the following command in the RStudio Console.
+2. In your local copy of the course, go to the `Code` folder and open `BayesianMicroeconometricsTallinn.Rproj` in RStudio. With internet access, run the following command in the RStudio Console.
 
    ```r
    renv::restore()
