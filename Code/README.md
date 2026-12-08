@@ -1,8 +1,26 @@
 # Course R environment
 
-The setup script uses `renv` to give the course its own R package library. Open `BayesianMicroeconometricsTallinn.Rproj` in RStudio so that `Code` is the working directory. Use the same R version on each computer when possible. On Windows, install the matching version of Rtools for the Stan and BETEL examples, which compile C++.
+## Set up before the course
 
-## Set up the first computer
+1. Download or clone the full course repository. If you download a ZIP, extract it first. On Windows, use a short local path outside OneDrive, such as `C:\course`.
+2. Open `Code/BayesianMicroeconometricsTallinn.Rproj` in RStudio. The lockfile was recorded with R 4.5.2. Use that version if possible. On Windows, install the version of Rtools that matches your R version if a package needs to build from source. Rtools is also needed for the Stan and BETEL examples that compile C++.
+3. With internet access, run the following command in the RStudio Console. If prompted to proceed, enter `y`.
+
+   ```r
+   renv::restore()
+   ```
+
+   This installs the versions in `Code/renv.lock` into a project-specific library. The repository includes Windows archives for `bayesrdd`, `bdid`, and `betel2` in `Code/renv/cellar`. On other platforms, use source archives matching the versions in the lockfile. The download pages are listed below.
+
+## If setup takes a long time or fails
+
+- The console can stay on one line while a package compiles. On Windows, CPU activity from `cc1plus.exe` in Task Manager can confirm that C++ compilation is still active.
+- If Windows reports `Access is denied` or `moving to final location failed`, close the project, extract a fresh copy to a short path outside OneDrive, reopen the project there, and run `renv::restore()` again.
+- If the error persists, send the course instructor the full console error, your operating system, and your R version. Run `R.version.string` in the Console to check your R version.
+
+## Maintain or regenerate the lockfile
+
+Use the setup script when creating a lockfile or intentionally updating the course package versions.
 
 1. In `Code`, create a folder named `renv/cellar`.
 2. Download compatible archives for the three author packages and place them in `Code/renv/cellar`. Use the original archive names, such as `bdid_1.0.0.zip`. Use a Windows binary ZIP or a source `.tar.gz` archive.
@@ -18,19 +36,6 @@ The setup script uses `renv` to give the course its own R package library. Open 
    ```
 
    The script installs the packages and their dependencies, checks that the course packages load, and writes `renv.lock` after a successful setup.
-
-## Restore the same versions on another computer
-
-1. Clone or copy the course repository. Include `Code/renv.lock`, `Code/.Rprofile`, and `Code/renv/activate.R` from the first computer. Copy the three author archives of the recorded versions into `Code/renv/cellar`, using builds compatible with the destination computer.
-2. Open `Code/BayesianMicroeconometricsTallinn.Rproj`. Once `renv` has initialized, run:
-
-   ```r
-   renv::restore()
-   ```
-
-   The new computer builds its own library from the lockfile. You can leave `Code/renv/library` behind when copying the project.
-
-If `renv.lock` has yet to be generated, follow the first-computer instructions. That installs the package versions available at setup time.
 
 ## Packages used by the course scripts
 

@@ -4,14 +4,14 @@ This folder contains the lecture slides and companion R and Stan examples for th
 
 ## Getting started
 
-1. Open [BayesianMicroeconometricsTallinn.Rproj](Code/BayesianMicroeconometricsTallinn.Rproj) in RStudio. This sets the working directory to `Code/`.
-2. In a fresh R session with internet access, run the following command in the R console.
+1. Download or clone this repository before the course. If you download a ZIP, extract it first. On Windows, use a short local path outside OneDrive, such as `C:\course`.
+2. Open [BayesianMicroeconometricsTallinn.Rproj](Code/BayesianMicroeconometricsTallinn.Rproj) in RStudio. With internet access, run the following command in the RStudio Console.
 
    ```r
-   source("install_course_packages.R")
+   renv::restore()
    ```
 
-   The script installs the course packages into a project-specific `renv` library and records their versions in `renv.lock`. See the [R environment guide](Code/README.md) for the `bayesrdd`, `bdid`, and `betel2` archives and restore instructions. On Windows, install the version of Rtools that matches your R version for the Stan and BETEL examples.
+   If prompted to proceed, enter `y`. This installs the versions recorded in the included `renv.lock`. See the [R environment guide](Code/README.md) for R versions, Rtools, and troubleshooting.
 3. Run the examples from `Code/` so their relative paths resolve. For example, run the sleep experiment with the following commands.
 
    ```r
