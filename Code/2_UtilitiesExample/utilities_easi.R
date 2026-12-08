@@ -25,17 +25,31 @@ prepare_utilities <- function(data) {
   list(X = X, W = W, mean_shares = w_bar)
 }
 
-# q_i = w_i * x / p_i, evaluated at the sample mean shares.
-# b_i is the real expenditure slope. gamma_ij is the log price slope
-# holding y fixed. The gas price slope is -gamma_iE - gamma_iW.
+# For utility i, q_i = w_i * x / p_i, where x is nominal spending
+# on the three utilities. Thus log(q_i) = log(w_i) + log(x) - log(p_i).
+# Convert each share derivative to a log-share derivative by dividing by
+# w_bar[i], the sample mean share at which the elasticities are evaluated.
+#
+# The share equation has slope b_i on y = log(x) - sum_j w_bar[j] * log(p_j).
+# With the Stone weights fixed, a one-unit change in log(x) at fixed prices
+# changes y by one. The expenditure elasticity is 1 + b_i / w_bar[i],
+# where the 1 comes from the direct effect of log(x) on log(q_i).
+#
+# Holding x and household controls fixed, d y / d log(p_j) = -w_bar[j].
+# The share response to log(p_j) is gamma_ij - b_i * w_bar[j], where
+# gamma_ij is the direct price slope holding y fixed. Since gas is the
+# reference price, its direct slope is minus the sum of the other two.
+# The Marshallian price elasticity is
+# (gamma_ij - b_i * w_bar[j]) / w_bar[i] - 1{i = j}.
+# The own-price subtraction comes from differentiating -log(p_i).
 elasticity_draws <- function(coefficients, good, w_bar) {
   b <- coefficients[, "y"]
   gamma_e <- coefficients[, "p_electricity"]
   gamma_w <- coefficients[, "p_water"]
   gamma <- cbind(gamma_e, gamma_w, -gamma_e - gamma_w)
 
-  # At fixed nominal expenditure, d y / d log(p_j) = -w_bar[j].
-  # Subtract one for the own-price derivative of -log(p_i).
+  # Each row of outer(b, w_bar) multiplies one posterior draw of b_i
+  # by the three mean shares. Column j corresponds to price p_j.
   price <- (gamma - outer(b, w_bar)) / w_bar[good]
   price[, good] <- price[, good] - 1
   colnames(price) <- names(w_bar)
@@ -123,6 +137,9 @@ fit_utility_system <- function(prepared, S = 10000) {
 
   # Inverse-Wishart draw via its Wishart precision, then matrix-normal draw.
   precision <- rWishart(S, an, chol2inv(chol(Psin)))
+  # B[s, j, i] stores coefficient j for utility i in posterior draw s.
+  # Dimensions are S posterior draws, k regressors (columns of X),
+  # and 3 share equations (electricity, water, and gas).
   B <- array(NA_real_, c(S, k, 3), dimnames = list(NULL, colnames(X), goods))
   Sigma <- array(NA_real_, c(2, 2, S), dimnames = list(goods[1:2], goods[1:2], NULL))
   for (s in seq_len(S)) {
@@ -133,6 +150,10 @@ fit_utility_system <- function(prepared, S = 10000) {
                             Sigma = kronecker(Sigma[, , s], Vn))
     B[s, , 1:2] <- matrix(B_draw, nrow = k, ncol = m)
   }
+  # For each draw, impose w_gas = 1 - w_electricity - w_water.
+  # Negate the sum of the electricity and water coefficients, then add
+  # one to the gas intercept. The three intercepts sum to one, and the
+  # coefficients on each other regressor sum to zero.
   B[, , 3] <- -(B[, , 1] + B[, , 2])
   B[, "intercept", 3] <- 1 + B[, "intercept", 3]
 
